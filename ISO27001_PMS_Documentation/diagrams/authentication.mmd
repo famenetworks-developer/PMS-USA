@@ -1,0 +1,11 @@
+sequenceDiagram
+  participant B as Browser
+  participant A as Gin API
+  participant D as PostgreSQL
+  B->>A: POST /api/v1/auth/login
+  A->>D: Load active user
+  A->>A: bcrypt compare and lockout check
+  A-->>B: JWT and user profile
+  B->>A: Bearer JWT
+  A->>D: Reload user and check active/password_changed_at
+  A-->>B: Protected response

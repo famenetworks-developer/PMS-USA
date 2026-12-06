@@ -46,6 +46,12 @@ func (c *Config) ValidateProduction() error {
 	if c.DBSSLMode == "disable" {
 		return fmt.Errorf("production PostgreSQL must use TLS (DB_SSLMODE=require or verify-full)")
 	}
+	if c.DBPassword == "" || c.DBPassword == "hotelos_secret_2026" {
+		return fmt.Errorf("production requires a non-default DB_PASSWORD")
+	}
+	if c.JWTExpiresIn == "" {
+		return fmt.Errorf("production requires JWT_EXPIRES_IN")
+	}
 	return nil
 }
 

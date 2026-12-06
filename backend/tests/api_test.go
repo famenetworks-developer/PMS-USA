@@ -30,6 +30,7 @@ func setupTestRouter() *gin.Engine {
 	_ = database.SeedDatabase(db)
 
 	r := gin.New()
+	r.Use(middleware.SecurityHeaders())
 	r.Use(middleware.CORSMiddleware())
 
 	v1 := r.Group("/api/v1")
@@ -39,6 +40,7 @@ func setupTestRouter() *gin.Engine {
 		api := v1.Group("")
 		api.Use(middleware.AuthMiddleware(cfg.JWTSecret))
 		{
+			api.GET("/auth/me", handlers.GetMeHandler)
 			api.GET("/dashboard/stats", handlers.GetDashboardStats)
 			api.GET("/rooms", handlers.GetRooms)
 			api.POST("/rooms", handlers.CreateRoom)
@@ -48,6 +50,7 @@ func setupTestRouter() *gin.Engine {
 			api.POST("/frontdesk/check-out", handlers.CheckOutGuest)
 			api.POST("/restaurant/orders", handlers.CreateRestaurantOrder)
 			api.POST("/restaurant/orders/:id/charge-to-room", handlers.ChargeOrderToRoom)
+			api.PUT("/settings/users/:id", middleware.RequireRole(models.RoleSuperAdmin, models.RoleHotelManager), handlers.UpdateUser)
 		}
 	}
 	return r
@@ -56,7 +59,7 @@ func setupTestRouter() *gin.Engine {
 func getAdminAuthToken(t *testing.T, r *gin.Engine) string {
 	loginPayload := map[string]string{
 		"username": "admin",
-		"password": "admin123",
+		"password": "3400",
 	}
 	body, _ := json.Marshal(loginPayload)
 	req, _ := http.NewRequest("POST", "/api/v1/auth/login", bytes.NewBuffer(body))
@@ -80,7 +83,7 @@ func TestAuth_LoginSuccessAndFailure(t *testing.T) {
 	// 1. Valid Login
 	loginPayload := map[string]string{
 		"username": "admin",
-		"password": "admin123",
+		"password": "3400",
 	}
 	body, _ := json.Marshal(loginPayload)
 	req, _ := http.NewRequest("POST", "/api/v1/auth/login", bytes.NewBuffer(body))
@@ -178,6 +181,17 @@ func TestCompleteOperationalWorkflow(t *testing.T) {
 	// Step 1: Pick Deluxe King Room Type
 	var roomType models.RoomType
 	database.DB.First(&roomType, "code = ?", "DLX-K")
+	var property models.Property
+	database.DB.First(&property, "id = ?", roomType.PropertyID)
+	var floor models.Floor
+	database.DB.Where("property_id = ?", property.ID).First(&floor)
+	fixtureRoom := models.Room{
+		PropertyID: property.ID, FloorID: floor.ID, RoomTypeID: roomType.ID,
+		RoomNumber: "TEST-" + uuid.NewString()[:8], Status: models.RoomStatusAvailable,
+	}
+	if err := database.DB.Create(&fixtureRoom).Error; err != nil {
+		t.Fatal(err)
+	}
 
 	todayStr := time.Now().Format("2006-01-02")
 	tomorrowStr := time.Now().AddDate(0, 0, 2).Format("2006-01-02")

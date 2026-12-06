@@ -38,7 +38,9 @@ func LoginHandler(cfg *config.Config) gin.HandlerFunc {
 		}
 
 		if !user.IsActive {
-			c.JSON(http.StatusForbidden, gin.H{"error": "Account is disabled. Contact system administrator."})
+			// Keep disabled-account responses indistinguishable from unknown users.
+			// This prevents account-status enumeration at the login boundary.
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid username or access PIN"})
 			return
 		}
 		if user.LockedUntil != nil && user.LockedUntil.After(time.Now()) {

@@ -1,0 +1,9 @@
+flowchart LR
+  Staff[Staff user] --> UI[React UI]
+  UI --> API[Authenticated JSON API]
+  API --> Rules[Handlers and role rules]
+  Rules --> Store[(PostgreSQL entities)]
+  Rules --> Log[Audit mutations]
+  Store --> Events[PostgreSQL events]
+  Events --> WS[WebSocket hub]
+  WS --> UI

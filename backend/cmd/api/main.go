@@ -86,6 +86,7 @@ func main() {
 	// Compress text responses and built frontend assets. WebSockets bypass this
 	// middleware because their connection is upgraded rather than buffered.
 	router.Use(gzipMiddleware())
+	router.Use(middleware.SecurityHeaders())
 	router.Use(middleware.CORSMiddleware(cfg.CORSOrigin))
 	router.Use(func(c *gin.Context) {
 		if strings.HasPrefix(c.Request.URL.Path, "/assets/") || strings.HasPrefix(c.Request.URL.Path, "/fonts/") {

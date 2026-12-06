@@ -1,0 +1,6 @@
+flowchart LR
+  Browser[React / TypeScript frontend] -->|REST /api/v1 and WebSocket| API[Go Gin API]
+  API -->|GORM| DB[(PostgreSQL)]
+  API -->|LISTEN / NOTIFY| DB
+  API --> Redis[(Redis configured dependency)]
+  API --> Audit[AuditLog records]

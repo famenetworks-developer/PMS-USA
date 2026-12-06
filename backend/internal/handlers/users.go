@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"hotelos/backend/internal/database"
 	"hotelos/backend/internal/models"
@@ -122,8 +123,14 @@ func UpdateUser(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Access PIN must contain exactly four digits"})
 			return
 		}
-		hash, _ := bcrypt.GenerateFromPassword([]byte(req.AccessPIN), bcrypt.DefaultCost)
+		hash, err := bcrypt.GenerateFromPassword([]byte(req.AccessPIN), bcrypt.DefaultCost)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to secure access PIN"})
+			return
+		}
 		updates["password_hash"] = string(hash)
+		now := time.Now()
+		updates["password_changed_at"] = now
 		updates["failed_login_attempts"] = 0
 		updates["locked_until"] = nil
 	}

@@ -62,11 +62,11 @@ func AuthMiddleware(secret string) gin.HandlerFunc {
 
 		tokenStr := parts[1]
 		token, err := jwt.ParseWithClaims(tokenStr, &JWTClaims{}, func(token *jwt.Token) (interface{}, error) {
-			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			if token.Method != jwt.SigningMethodHS256 {
 				return nil, errors.New("unexpected signing method")
 			}
 			return []byte(secret), nil
-		})
+		}, jwt.WithIssuer("hotelos"), jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 
 		if err != nil || !token.Valid {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired authorization token"})
@@ -86,7 +86,10 @@ func AuthMiddleware(secret string) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		if user.PasswordChangedAt != nil && claims.IssuedAt != nil && user.PasswordChangedAt.After(claims.IssuedAt.Time) {
+		// JWT iat has whole-second precision. Reject equal timestamps as well as
+		// later reset times so a token issued in the same second as a reset fails
+		// closed. A newly issued token in that same second may need re-authentication.
+		if user.PasswordChangedAt != nil && claims.IssuedAt != nil && !claims.IssuedAt.Time.Truncate(time.Second).After(user.PasswordChangedAt.Truncate(time.Second)) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Session expired after password change"})
 			c.Abort()
 			return
@@ -168,6 +171,21 @@ func CORSMiddleware(allowedOrigin ...string) gin.HandlerFunc {
 			return
 		}
 
+		c.Next()
+	}
+}
+
+// SecurityHeaders adds response headers that are compatible with the current
+// SPA, API and WebSocket deployment. CSP is intentionally left to the
+// deployment layer because OCR/assets and external integrations are not
+// fully represented in the backend process.
+func SecurityHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Header("X-Frame-Options", "DENY")
+		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
+		c.Header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		c.Header("Cache-Control", "no-store")
 		c.Next()
 	}
 }

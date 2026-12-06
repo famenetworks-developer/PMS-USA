@@ -12,20 +12,14 @@ import (
 
 	"hotelos/backend/internal/config"
 	"hotelos/backend/internal/database"
+	"hotelos/backend/internal/middleware"
+	"hotelos/backend/internal/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5"
 )
-
-var upgrader = websocket.Upgrader{
-	ReadBufferSize:  1024,
-	WriteBufferSize: 1024,
-	CheckOrigin: func(r *http.Request) bool {
-		return true // Allow all origins for dev / intranet
-	},
-}
 
 type Message struct {
 	Type    string      `json:"type"` // e.g. "RESERVATION_CREATED", "ROOM_STATUS_CHANGED", "PAYMENT_RECORDED"
@@ -148,14 +142,24 @@ func ServeWS(hub *Hub, jwtSecret, allowedOrigin string, c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "WebSocket authentication required"})
 		return
 	}
-	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+	claims := &middleware.JWTClaims{}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
+		if token.Method != jwt.SigningMethodHS256 {
 			return nil, http.ErrNotSupported
 		}
 		return []byte(jwtSecret), nil
-	})
+	}, jwt.WithIssuer("hotelos"), jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 	if err != nil || !token.Valid {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired WebSocket token"})
+		return
+	}
+	var user models.User
+	if err := database.DB.First(&user, "id = ?", claims.UserID).Error; err != nil || !user.IsActive {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User session is no longer active"})
+		return
+	}
+	if user.PasswordChangedAt != nil && claims.IssuedAt != nil && !claims.IssuedAt.Time.Truncate(time.Second).After(user.PasswordChangedAt.Truncate(time.Second)) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Session expired after password change"})
 		return
 	}
 	origin := c.GetHeader("Origin")
@@ -163,7 +167,14 @@ func ServeWS(hub *Hub, jwtSecret, allowedOrigin string, c *gin.Context) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "WebSocket origin is not allowed"})
 		return
 	}
-	upgrader.CheckOrigin = func(r *http.Request) bool { return true }
+	upgrader := websocket.Upgrader{
+		ReadBufferSize:  1024,
+		WriteBufferSize: 1024,
+		CheckOrigin: func(r *http.Request) bool {
+			requestOrigin := r.Header.Get("Origin")
+			return requestOrigin == "" || allowedOrigin == "*" || strings.EqualFold(strings.TrimRight(requestOrigin, "/"), strings.TrimRight(allowedOrigin, "/"))
+		},
+	}
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		log.Println("Failed to upgrade websocket:", err)
@@ -171,6 +182,11 @@ func ServeWS(hub *Hub, jwtSecret, allowedOrigin string, c *gin.Context) {
 	}
 
 	client := &Client{hub: hub, conn: conn, send: make(chan []byte, 256)}
+	conn.SetReadLimit(64 * 1024)
+	_ = conn.SetReadDeadline(time.Now().Add(60 * time.Second))
+	conn.SetPongHandler(func(string) error {
+		return conn.SetReadDeadline(time.Now().Add(60 * time.Second))
+	})
 	hub.register <- client
 
 	// Writer pump
@@ -179,6 +195,7 @@ func ServeWS(hub *Hub, jwtSecret, allowedOrigin string, c *gin.Context) {
 			conn.Close()
 		}()
 		for message := range client.send {
+			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if err := conn.WriteMessage(websocket.TextMessage, message); err != nil {
 				break
 			}
@@ -192,8 +209,11 @@ func ServeWS(hub *Hub, jwtSecret, allowedOrigin string, c *gin.Context) {
 			conn.Close()
 		}()
 		for {
-			_, _, err := conn.ReadMessage()
+			messageType, _, err := conn.ReadMessage()
 			if err != nil {
+				break
+			}
+			if messageType != websocket.TextMessage && messageType != websocket.PingMessage && messageType != websocket.PongMessage {
 				break
 			}
 		}

@@ -1,0 +1,6 @@
+flowchart TD
+  Request --> JWT[JWT middleware]
+  JWT --> Active[Active user and session timestamp check]
+  Active --> Role[RequireRole middleware]
+  Role -->|allowed| Handler[Module handler]
+  Role -->|denied| Forbidden[403 response]
