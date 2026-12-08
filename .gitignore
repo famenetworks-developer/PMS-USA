@@ -37,3 +37,12 @@ Thumbs.db
 
 # Local document generation and preview files
 tmp/
+
+# Local PMS deployment settings and concrete scripts
+scripts/pms/deploy.local.env
+scripts/pms/server-release.sh
+scripts/pms/operator-release.sh
+
+# Generated PMS release packages and logs
+release-output/
+pms-deploy-logs/
