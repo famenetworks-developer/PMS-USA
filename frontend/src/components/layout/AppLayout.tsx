@@ -7,12 +7,13 @@ import { reservationsApi, roomsApi } from '../../api/endpoints';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const AppLayout: React.FC = () => {
+  // This layout stays mounted while users move between protected pages, so the
+  // sidebar, top bar, and quick-booking dialog are shared across those pages.
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 
   // Load room types
   const { data: roomTypes = [] } = useQuery({
@@ -73,16 +74,13 @@ export const AppLayout: React.FC = () => {
       <div className="window-controls" aria-hidden="true"><span /><span /><span /></div>
       <Sidebar
         open={sidebarOpen}
-        collapsed={sidebarCollapsed}
         onClose={() => setSidebarOpen(false)}
-        onToggleCollapse={() => setSidebarCollapsed((value) => !value)}
       />
       {sidebarOpen && <button aria-label="Close navigation" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-[#06231d]/55 backdrop-blur-sm lg:hidden" />}
-      <div className={`min-h-screen transition-[padding] duration-300 ${sidebarCollapsed ? 'lg:pl-[102px]' : 'lg:pl-[294px]'}`}>
+      <div className="min-h-screen lg:pl-[294px]">
         <Topbar
           onOpenMenu={() => {
             setSidebarOpen(true);
-            setSidebarCollapsed(false);
           }}
           onQuickBooking={() => setIsBookingModalOpen(true)}
           onQuickCheckIn={() => navigate('/frontdesk')}
