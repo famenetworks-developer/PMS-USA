@@ -79,6 +79,8 @@ export const FrontDeskPage: React.FC = () => {
     queryFn: () => reservationsApi.getReservations(),
   });
 
+  // This filters the room choices shown in the check-in dialog. The backend
+  // checks availability again when the user submits, including concurrent edits.
   const roomIsFreeForReservation = (room: Room, reservation: Reservation) => !activeReservations.some((other) =>
     other.id !== reservation.id
     && other.room_id === room.id

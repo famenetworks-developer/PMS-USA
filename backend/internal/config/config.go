@@ -31,6 +31,7 @@ type Config struct {
 	ManagerUsername        string
 	ManagerEmail           string
 	ManagerAccessPIN       string
+	NotionAPIKey           string
 }
 
 func (c *Config) ValidateProduction() error {
@@ -91,6 +92,7 @@ func LoadConfig() *Config {
 		ManagerUsername:        getEnv("MANAGER_USERNAME", ""),
 		ManagerEmail:           getEnv("MANAGER_EMAIL", ""),
 		ManagerAccessPIN:       getEnv("MANAGER_ACCESS_PIN", ""),
+		NotionAPIKey:           getEnv("NOTION_API_KEY", ""),
 	}
 }
 

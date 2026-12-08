@@ -15,6 +15,8 @@ import (
 // BootstrapProduction creates the minimum single-hotel tenant and first administrator once.
 // It is safe to call from multiple instances because the hotel code and username are unique.
 func BootstrapProduction(db *gorm.DB, cfg *config.Config) error {
+	// A clean production database needs its first hotel and administrator
+	// before staff can use the authenticated API.
 	var count int64
 	if err := db.Model(&models.User{}).Count(&count).Error; err != nil || count > 0 {
 		return err

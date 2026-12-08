@@ -86,6 +86,8 @@ type GuestIdentityInput struct {
 }
 
 func CheckInGuest(c *gin.Context) {
+	// Check-in updates the reservation, room, folio, and related records together.
+	// Follow the transaction through to its commit before changing this flow.
 	var req CheckInRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

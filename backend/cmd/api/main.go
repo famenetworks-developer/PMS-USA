@@ -217,6 +217,7 @@ func main() {
 
 			// Reports & Analytics
 			api.GET("/reports/daily-business", middleware.RequireRole(models.RoleSuperAdmin, models.RoleHotelOwner, models.RoleGeneralManager, models.RoleHotelManager, models.RoleAccountant), handlers.GetDailyBusinessReport)
+			api.POST("/integrations/notion/pages", middleware.RequireRole(models.RoleSuperAdmin), handlers.CreateNotionPage(cfg))
 
 			// Settings, Audit & Notifications
 			api.GET("/settings/hotel", handlers.GetHotelSettings)

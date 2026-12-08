@@ -132,6 +132,8 @@ type RecordPaymentRequest struct {
 }
 
 func RecordPayment(c *gin.Context) {
+	// Payment, folio, and invoice totals must be committed together; a partial
+	// write would leave the guest's balance inconsistent.
 	var req RecordPaymentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

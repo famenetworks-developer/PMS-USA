@@ -1,177 +1,124 @@
-# HotelOS — Enterprise Hotel Property Management System
+# HotelOS PMS
 
-**HotelOS** is a comprehensive, production-grade Hotel Property Management System (PMS) engineered for luxury boutique hotels, expansive resorts, and multi-property hospitality enterprises. Inspired by luxury hotel digital aesthetics, HotelOS centralizes administrative and operational workflows into a unified platform.
+HotelOS is a hotel property management system. Staff use it to manage rooms, reservations, guests, check-in and checkout, housekeeping, restaurant orders, payments, inventory, maintenance, employees, and reports.
 
----
+Start with [PROJECT_CODE_GUIDE.md](PROJECT_CODE_GUIDE.md) to learn where code lives. The [code improvement report](CODE_IMPROVEMENT_REPORT.md) records the readability work and its verification.
 
-## 1. Visual Identity & Design Principles
+## Technology
 
-HotelOS adopts the hospitality design language extracted directly from the reference site:
-- **Rich Espresso Slate (`#171411`)**: Deep, low-glare dark luxury backdrop designed for all-day operational comfort.
-- **Charcoal Surfaces (`#24201c` / `#2c2722`)**: Elevated panel surfaces with hairline borders (`rgba(255, 255, 255, 0.08)`).
-- **Hospitality Amber & Champagne Gold (`#ef8f31` / `#d8a855`)**: Vibrant focal accents reflecting warmth and premium hospitality.
-- **Warm Ivory Linen Typography (`#f5eee4`)**: Combining **Playfair Display** (editorial serif headings with tracking) and **Plus Jakarta Sans** (high-clarity enterprise UI data).
-- **Uppercase Kickers**: Gold tracking headers (`letter-spacing: 0.2em`) establishing clear visual hierarchy.
+| Part | Technology | Purpose |
+| --- | --- | --- |
+| Frontend | React, TypeScript, Vite | Browser pages and development server |
+| UI | Tailwind CSS, Lucide, Recharts | Styles, icons, charts |
+| Client data | Axios, TanStack Query | API requests and cached server data |
+| Backend | Go, Gin | HTTP routes, validation, business operations |
+| Data | PostgreSQL, GORM | Persistent hotel records and transactions |
+| Live updates | WebSocket, PostgreSQL notifications | Refresh affected screens after changes |
+| Local services | Docker Compose | PostgreSQL and Redis containers |
 
----
+## Folders
 
-## 2. Fixed Technology Stack
+| Path | What to find there |
+| --- | --- |
+| `frontend/src/pages/` | One folder per screen |
+| `frontend/src/components/` | Shared page controls and the application layout |
+| `frontend/src/api/` | Shared HTTP client and feature API calls |
+| `frontend/src/contexts/` | Login, theme, and live update state |
+| `frontend/src/types/` | TypeScript shapes used by pages |
+| `backend/cmd/api/main.go` | Server startup and all HTTP routes |
+| `backend/internal/handlers/` | Request handlers for each feature |
+| `backend/internal/models/` | Database record types |
+| `backend/internal/database/` | Connection, migrations, bootstrap, seed data |
+| `backend/internal/middleware/` | Login, roles, audit, and HTTP protections |
+| `backend/internal/config/` | Environment configuration |
+| `backend/internal/websocket/` | Live event delivery |
+| `backend/tests/` | Database-backed workflow and security tests |
+| `ISO27001_PMS_Documentation/` | Detailed architecture and security evidence |
 
-### Backend
-- **Language**: Go 1.26
-- **Web Framework**: Gin
-- **ORM / Concurrency**: GORM with row-level locking (`SELECT ... FOR UPDATE`) preventing double bookings
-- **Authentication**: JWT (HS256) with role-based access control (RBAC) middleware
-- **Real-Time Communication**: Gorilla WebSocket Hub for instantaneous operational broadcasts
-- **Database**: PostgreSQL 17
-- **Caching**: Redis 7
+## Install and run locally
 
-### Frontend
-- **Framework**: React 19 + TypeScript
-- **Build Tool**: Vite
-- **Styling**: Tailwind CSS v4 with custom luxury hospitality tokens
-- **Data Fetching & Cache**: TanStack Query (React Query)
-- **Routing**: React Router v7
-- **Icons**: Lucide React
-- **Data Visualization**: Recharts
+Install Go and Node.js versions compatible with `backend/go.mod` and `frontend/package.json`, plus Docker Desktop for the local database. From the repository root:
 
----
-
-## 3. System Architecture & Port Map
-
-| Component | Port | Description |
-| :--- | :--- | :--- |
-| **Frontend Web Client** | `3000` (or `5174`) | React/Vite Single Page Application |
-| **Backend REST API** | `8095` | Go Gin RESTful API & WebSocket Hub |
-| **PostgreSQL Database** | `5435` | Containerized PostgreSQL 17 Alpine |
-| **Redis Cache** | `6385` | Containerized Redis 7 Alpine |
-
----
-
-## 4. Default Demo Credentials
-
-Pre-configured role accounts in the seed database:
-
-| Role | Username | Password | Access Privileges |
-| :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin` | `admin123` | Full access across all 17 operational modules & settings |
-| **Hotel Manager** | `manager` | `manager123` | Operational oversight, staff management, approvals |
-| **Receptionist** | `reception` | `reception123` | Front Desk, Check-Ins, Check-Outs, Calendar, Bookings |
-| **Accountant** | `accountant` | `account123` | Folios, Invoices, Payment collection, Night Audit reports |
-| **Housekeeping** | `housekeeping` | `clean123` | Housekeeping turnover kanban, cleaning checklists |
-| **Restaurant Staff** | `restaurant` | `dine123` | Restaurant POS, Table orders, Direct-to-Room Folio charge |
-
----
-
-## 5. Core Operational Modules
-
-### MODULE A — Executive Dashboard
-- **Key Performance Indicators**: Total Rooms (40), Available, Occupied, Reserved, Dirty, Maintenance, Check-Ins Today, Check-Outs Today, Current In-House Guests.
-- **Financial Telemetry**: Today's Revenue, Monthly Revenue, Outstanding Folio Balances.
-- **Hospitality Metrics**: Occupancy Rate (%), Average Daily Rate (ADR = Room Revenue / Rooms Sold), RevPAR (Room Revenue / Total Sellable Rooms).
-- **Visual Analytics**: 7-day revenue trend area chart and reservation source mix donut chart.
-- **Manifests**: Upcoming Arrivals, Upcoming Departures, and Recent Reservations.
-
-### MODULE B & C — Reservations & Interactive Booking Calendar
-- **Double-Booking Concurrency Protection**: Database transaction locks (`FOR UPDATE`) check overlapping dates (`check_in_date < res.CheckOutDate AND check_out_date > res.CheckInDate`) and enforce strict availability.
-- **Rate Plan Pricing**: Automatic base rate calculations with meal plan markups (Bed & Breakfast, Half Board) and corporate discount agreements.
-- **Timeline Grid**: 14-day interactive visual room timeline with color-coded status blocks and booking detail popovers.
-- **Printable Vouchers**: Official guest booking confirmations with itemized tax and VAT breakdown.
-
-### MODULE D — Rooms & Property Management
-- Floor-by-floor filtering (1st Floor Garden, 2nd Floor Suites, 3rd Floor Executive, 4th Floor Penthouse).
-- 5 Luxury Categories: Deluxe King, Superior Twin, Executive Club Suite, Accessible Queen, Grand Presidential Suite.
-- Live room statuses: *Available*, *Reserved*, *Occupied*, *Dirty*, *Cleaning*, *Inspected*, *Maintenance*, *Out of Order*.
-- Instant status overrides (e.g. marking room into Maintenance for engineering).
-
-### MODULE E — Front Desk Operations
-- **Arrivals Manifest**: Quick check-in modal with room assignment, key card issuance, deposit recording, and automated folio activation.
-- **Departures Manifest**: One-click checkout with folio balance verification, payment collection, and automatic turnover task generation.
-- **Room Relocation**: Seamless in-house room transfer releasing the previous room as *Dirty* and occupying the new room.
-
-### MODULE F — Guest CRM
-- Profiles with VIP tier classifications (*Platinum*, *Gold*, *Silver*, *None*).
-- Corporate affiliations (e.g. UNICEF, Apex Technologies, BEXIMCO, Square).
-- Comprehensive stay history and lifetime spend tracking in BDT.
-
-### MODULE G — Housekeeping Workflow
-- 4-Stage Kanban: **Dirty (Turnover) → Cleaning → Supervisor Inspection → Clean & Available**.
-- Interactive cleaning checklists (bed linens, bathroom sanitation, minibar replenishment, vacuuming).
-- **Status Synchronization**: Approving a room immediately clears it into Front Desk available inventory.
-
-### MODULE H — Restaurant & POS
-- Floor plan table management (Indoor, Terrace, Patio, Private Dining).
-- Curated food & beverage menu: Gourmet Appetizers, Signature Steaks, Heritage Bengali Specialties, Artisan Beverages, Desserts.
-- Order channels: Dine-In, Takeaway, Room Service.
-- **Charge to Room Folio**: One-click transfer of restaurant checks directly onto in-house guest folios.
-
-### MODULE I — Billing & Finance
-- Guest folios with real-time balance calculations.
-- Multi-channel payment recording: Cash, Credit/Debit Card, bKash Merchant Pay, Nagad, Bank Wire.
-- Printable official Mushak-6.3 Tax Invoices with 15% VAT and 10% Service Charge.
-
-### MODULE J & K — Inventory & Procurement
-- Multi-department product catalog: Linens, Amenities, Housekeeping chemicals, F&B provisions.
-- Low-stock threshold alerts and consumption/adjustment tracking.
-- Vendor purchase orders with approval workflows.
-
-### MODULE L, M, N, O, R — Facilities, HR & Administration
-- **Maintenance**: Equipment work orders with automatic room blocking.
-- **Employees**: Staff directory, payroll records, and shift schedules.
-- **Revenue**: ADR and RevPAR formula breakdown and rate plan matrices.
-- **Reports**: Printable Daily Business Night Audit reports.
-- **Settings & Audit**: Hotel profile, statutory tax configuration (15% VAT, 10% Svc), and tamper-evident security audit trail.
-
----
-
-## 6. Verification & Automated Testing
-
-The Go backend includes comprehensive automated integration tests covering the complete guest lifecycle:
-```bash
-cd backend
-go test -v ./tests
-```
-**Tests executed:**
-1. `TestAuth_LoginSuccessAndFailure`: Validates JWT token generation and rejection of invalid credentials.
-2. `TestDoubleBookingPrevention`: Attempts concurrent overlapping bookings for the same room; asserts strict `409 Conflict` rejection.
-3. `TestCompleteOperationalWorkflow`:
-   - Creates a new guest reservation.
-   - Executes Front Desk check-in; asserts room becomes `Occupied` and folio opens.
-   - Places a Room Service restaurant order and charges it directly to the room folio.
-   - Executes checkout; settles remaining balance.
-   - Asserts room automatically transitions to `Dirty`.
-   - Asserts a high-priority turnover task is automatically dispatched to Housekeeping.
-
----
-
-## 7. Starting the Application
-
-### 1. Start Infrastructure (PostgreSQL & Redis)
-```bash
+```powershell
 docker compose up -d
-```
-
-### 2. Run Backend
-```bash
+Copy-Item backend/.env.example backend/.env
 cd backend
+go mod download
 go run ./cmd/api
-# Or run precompiled binary:
-.\hotelos-api.exe
 ```
 
-### 3. Run Frontend
-```bash
+In a second terminal:
+
+```powershell
 cd frontend
+npm ci
 npm run dev
 ```
-Open **`http://localhost:3000`** in your browser.
-Log in with `admin` / `admin123`.
 
-# Production safety
+Open the URL printed by Vite. The frontend development server proxies `/api`, `/health`, and `/ws` to the Go server on port `8095`; see `frontend/vite.config.ts`. The local PostgreSQL container maps host port `5435` to container port `5432`.
 
-Production deployments must set `SEED_DEMO_DATA=false`; demo credentials must never be used outside development. On a clean database, configure the five `BOOTSTRAP_*` variables shown in `backend/.env.example`. The first hotel and Super Admin are created once, transactionally.
+The sample environment file contains example values only. Set your own database password, JWT secret, CORS origin, and bootstrap credentials for your environment. Keep `.env` out of Git. `backend/internal/config/config.go` reads the variables; `backend/.env.example` lists them. In production, set `APP_ENV=production`, `SEED_DEMO_DATA=false`, TLS for PostgreSQL, and the required bootstrap values. `ValidateProduction` rejects unsafe production settings.
 
-The backend enforces room-overlap, folio, payment, role, and state-transition rules in both application code and PostgreSQL. PostgreSQL must allow the `btree_gist` extension used by the room-allocation exclusion constraint.
+| Variable group | What it controls |
+| --- | --- |
+| `APP_ENV`, `PORT` | Runtime mode and backend port |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSLMODE` | PostgreSQL connection |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | Login token signing and lifetime |
+| `CORS_ORIGIN`, `FRONTEND_DIST_DIR` | Allowed browser origin and optional built frontend location |
+| `SEED_DEMO_DATA` | Development sample records |
+| `BOOTSTRAP_*` | First production hotel and administrator |
+| `MANAGER_*` | Optional manager account provisioning |
+| `NOTION_API_KEY` | Optional server-side Notion export token |
 
-For Vercel Services, keep the repository root as the project root and configure all backend variables in the project environment. The frontend uses same-origin `/api/v1` and authenticated `/ws` routes automatically.
+The frontend uses the same-origin `/api/v1` and `/ws` paths by default. `VITE_API_URL` and `VITE_WS_URL` are optional frontend overrides; never put secrets in a `VITE_` variable.
 
+Redis is started by the local Compose file. Check `backend/internal/websocket/hub.go` before changing event delivery. The database connection and schema setup are in `backend/internal/database/database.go`; the server runs migration on startup. Do not point a local development server at production data.
+
+## How requests work
+
+`frontend/src/App.tsx` maps URLs to pages. A page calls a function in `frontend/src/api/endpoints.ts`. The Axios client in `frontend/src/api/client.ts` adds the login token. Gin routes in `backend/cmd/api/main.go` apply authentication and role middleware, then call a feature handler. Handlers read and write GORM models through PostgreSQL. Some successful changes broadcast WebSocket events; `SocketContext.tsx` refreshes the matching cached queries.
+
+Most API paths begin with `/api/v1`. For example:
+
+| Method and path | Purpose | Request / response summary |
+| --- | --- | --- |
+| `POST /auth/login` | Sign in | Username and password; returns token and user |
+| `GET /auth/me` | Check saved login | Returns current user |
+| `GET /dashboard/stats` | Dashboard data | Returns metrics and lists |
+| `GET /rooms` | List rooms | Returns `rooms` |
+| `POST /rooms` | Create room | Room fields; returns `room` |
+| `GET /reservations` | List bookings | Returns `reservations` |
+| `POST /reservations` | Create booking | Guest, room, dates; returns reservation and message |
+| `POST /frontdesk/check-in` | Check in | Reservation ID and optional details |
+| `POST /frontdesk/check-out` | Check out | Reservation ID and payment choice |
+| `GET /guests` | Find guests | Returns `guests` |
+| `GET /housekeeping/tasks` | List tasks | Returns `tasks` |
+| `GET /restaurant/orders` | List orders | Returns `orders` |
+| `POST /billing/payments` | Record payment | Payment details; returns payment |
+| `GET /inventory/items` | List stock | Returns `items` |
+| `GET /reports/daily-business` | Daily report | Date query; returns `report` |
+
+The exact fields and role rules are defined by the request structs in `backend/internal/handlers/` and the route registrations in `backend/cmd/api/main.go`. Do not infer permission from the frontend menu: the backend enforces it. The optional [Notion export](docs/NOTION_INTEGRATION.md) has separate setup instructions.
+
+For example, `POST /api/v1/auth/login` accepts `{"username":"your-user","password":"your-password"}` and returns a JSON object with `token` and `user`. Authenticated calls send `Authorization: Bearer <token>`. `POST /api/v1/reservations` accepts fields such as `room_type_id`, `check_in_date`, `check_out_date`, `adults`, and guest details; its success response contains `reservation` and `message`. Use `CreateReservationRequest` in `backend/internal/handlers/reservations.go` for the complete contract and validation.
+
+## Common changes
+
+- **Text on one page:** find the route in `App.tsx`, then edit the matching file under `frontend/src/pages/`.
+- **Shared control:** edit its component under `frontend/src/components/common/`; check all pages that import it.
+- **New page:** follow an existing page folder, register the route in `App.tsx`, and add a menu entry in `components/layout/Sidebar.tsx` if users should navigate to it.
+- **API call:** locate the frontend function in `api/endpoints.ts`, its route in `backend/cmd/api/main.go`, and the handler with the same feature name. Keep the request and response contract compatible.
+- **Business rule:** read the whole handler and its database transaction before editing; reservation, front desk, and billing writes affect several records.
+
+## Tests and troubleshooting
+
+```powershell
+cd frontend
+npm run build
+npm run lint
+cd ../backend
+go test ./internal/... ./cmd/...
+go test ./...
+```
+
+`go test ./...` includes `backend/tests/` and needs local PostgreSQL running on the configured port. A connection refused error usually means Docker Desktop or the `postgres` container is not running. If the frontend cannot reach the API, check the backend terminal and Vite proxy settings. If login fails after creating a new database, check bootstrap values and whether demo seeding is enabled for that environment. If live updates do not appear, check the `/ws` connection and the server log. Lint currently reports existing warnings; see the improvement report.

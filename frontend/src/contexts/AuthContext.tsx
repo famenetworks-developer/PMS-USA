@@ -14,6 +14,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// A malformed saved user should not be treated as a valid login on refresh.
 const getStoredUser = (): User | null => {
   const saved = localStorage.getItem('hotelos_user');
   if (!saved) return null;
@@ -39,6 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    // The saved token is checked with the backend before protected pages render.
     const verifyAuth = async () => {
       const storedToken = localStorage.getItem('hotelos_token');
       if (storedToken) {

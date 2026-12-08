@@ -22,6 +22,8 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    // The backend broadcasts changed records. We invalidate matching cached
+    // queries so the next render fetches fresh data through the API layer.
     const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsBaseUrl = import.meta.env.VITE_WS_URL || `${wsProtocol}//${window.location.host}/ws`;
     let socket: WebSocket | null = null;

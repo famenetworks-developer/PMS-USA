@@ -127,6 +127,7 @@ export const DashboardPage: React.FC = () => {
   });
 
   const { data: rooms = [] } = useQuery({
+    // Only reception staff use the room list on their dashboard.
     queryKey: ['rooms', 'reception-dashboard'],
     queryFn: () => roomsApi.getRooms(),
     enabled: user?.role === 'receptionist',

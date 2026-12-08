@@ -18,6 +18,8 @@ func hashPassword(password string) string {
 }
 
 func SeedDatabase(db *gorm.DB) error {
+	// This path is for the development/demo environment. Production startup
+	// uses BootstrapProduction instead; keep the two paths separate.
 	// Check if already seeded
 	var hotelCount int64
 	db.Model(&models.Hotel{}).Count(&hotelCount)

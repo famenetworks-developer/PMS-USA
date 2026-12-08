@@ -9,6 +9,8 @@ export const apiClient = axios.create({
   },
 });
 
+// Add the login token to every API request in one place. Feature pages should
+// call the functions in endpoints.ts rather than setting this header themselves.
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('hotelos_token');
   if (token) {

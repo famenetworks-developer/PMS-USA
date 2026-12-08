@@ -44,6 +44,7 @@ func ConnectDB(cfg *config.Config) (*gorm.DB, error) {
 
 func MigrateDB(db *gorm.DB) error {
 	log.Println("Running database migrations...")
+	// Only one application instance should change the schema at a time.
 	if err := db.Exec("SELECT pg_advisory_lock(hashtext('hotelos_schema_migration'))").Error; err != nil {
 		return err
 	}

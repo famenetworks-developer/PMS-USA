@@ -36,24 +36,26 @@ type CreateReservationRequest struct {
 }
 
 func CreateReservation(c *gin.Context) {
+	// Keep validation and all writes in this order. Room allocation, pricing,
+	// reservation creation, and advance payment share one transaction.
 	var req CreateReservationRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	cIn, err := time.Parse("2006-01-02", req.CheckInDate)
+	checkInDate, err := time.Parse("2006-01-02", req.CheckInDate)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid check-in date format. Use YYYY-MM-DD"})
 		return
 	}
-	cOut, err := time.Parse("2006-01-02", req.CheckOutDate)
+	checkOutDate, err := time.Parse("2006-01-02", req.CheckOutDate)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid check-out date format. Use YYYY-MM-DD"})
 		return
 	}
 
-	if !cOut.After(cIn) {
+	if !checkOutDate.After(checkInDate) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Check-out date must be strictly after check-in date"})
 		return
 	}
@@ -86,7 +88,7 @@ func CreateReservation(c *gin.Context) {
 		}
 	}
 
-	nights := int(cOut.Sub(cIn).Hours() / 24)
+	nights := int(checkOutDate.Sub(checkInDate).Hours() / 24)
 	if nights < 1 {
 		nights = 1
 	}
@@ -198,7 +200,7 @@ func CreateReservation(c *gin.Context) {
 		var conflictCount int64
 		tx.Model(&models.Reservation{}).
 			Where("room_id = ? AND status IN (?, ?) AND check_in_date < ? AND check_out_date > ?",
-				room.ID, models.ResConfirmed, models.ResCheckedIn, cOut, cIn).
+				room.ID, models.ResConfirmed, models.ResCheckedIn, checkOutDate, checkInDate).
 			Count(&conflictCount)
 
 		if conflictCount > 0 {
@@ -221,15 +223,15 @@ func CreateReservation(c *gin.Context) {
 			return
 		}
 
-		for _, cand := range candidateRooms {
+		for _, candidateRoom := range candidateRooms {
 			var conflictCount int64
 			tx.Model(&models.Reservation{}).
 				Where("room_id = ? AND status IN (?, ?) AND check_in_date < ? AND check_out_date > ?",
-					cand.ID, models.ResConfirmed, models.ResCheckedIn, cOut, cIn).
+					candidateRoom.ID, models.ResConfirmed, models.ResCheckedIn, checkOutDate, checkInDate).
 				Count(&conflictCount)
 
 			if conflictCount == 0 {
-				assignedRoomID = &cand.ID
+				assignedRoomID = &candidateRoom.ID
 				break
 			}
 		}
@@ -277,8 +279,8 @@ func CreateReservation(c *gin.Context) {
 		RoomID:            assignedRoomID,
 		RoomTypeID:        roomType.ID,
 		RatePlanID:        req.RatePlanID,
-		CheckInDate:       cIn,
-		CheckOutDate:      cOut,
+		CheckInDate:       checkInDate,
+		CheckOutDate:      checkOutDate,
 		Nights:            nights,
 		Adults:            adults,
 		Children:          req.Children,
