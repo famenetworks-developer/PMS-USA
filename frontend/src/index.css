@@ -1,21 +1,5 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 300 800;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-v12.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Playfair Display';
-  font-style: normal;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url('/fonts/playfair-display-latin-v40.woff2') format('woff2');
-}
-
 @theme {
   --color-hotel-bg: #f4f3ee;
   --color-hotel-panel: #fffefb;
@@ -32,8 +16,9 @@
   --color-hotel-sand: #ede3cf;
   --color-hotel-paper: #f8f4eb;
 
-  --font-serif: 'Playfair Display', Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-serif: 'Times New Roman', Times, serif;
+  --font-sans: 'Times New Roman', Times, serif;
+  --font-mono: 'Times New Roman', Times, serif;
 }
 
 :root {
@@ -222,6 +207,20 @@ textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Keep existing typography hierarchy while making operational text readable. */
+.admin-shell,
+.login-page {
+  font-size: 16px;
+}
+
+.admin-shell .text-\[9px\], .login-page .text-\[9px\] { font-size: 12px; }
+.admin-shell .text-\[10px\], .login-page .text-\[10px\] { font-size: 12px; }
+.admin-shell .text-\[11px\], .login-page .text-\[11px\] { font-size: 13px; }
+.admin-shell .text-\[12px\], .login-page .text-\[12px\] { font-size: 14px; }
+.admin-shell .text-xs, .login-page .text-xs { font-size: 14px; }
+.admin-shell .text-sm, .login-page .text-sm { font-size: 15px; }
+.admin-shell .kicker { font-size: 12px; }
 
 /* Reception dashboard: high-contrast, shift-first operational controls. */
 .reception-mini-card {

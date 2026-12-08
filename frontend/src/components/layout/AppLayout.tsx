@@ -86,14 +86,14 @@ export const AppLayout: React.FC = () => {
           onQuickCheckIn={() => navigate('/frontdesk')}
           onQuickOrder={() => navigate('/restaurant')}
         />
-        <main className="glass-workspace mx-auto max-w-[1680px] p-4 sm:p-6 lg:p-7">
+        <main className="glass-workspace mx-auto min-w-0 max-w-[1680px] p-3 sm:p-6 lg:p-7">
           <Outlet />
         </main>
       </div>
 
       {/* Global Success Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-300 shadow-[0_15px_40px_rgba(0,0,0,0.6)] backdrop-blur-md">
+        <div className="fixed bottom-4 left-4 right-4 z-50 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-300 shadow-[0_15px_40px_rgba(0,0,0,0.6)] backdrop-blur-md sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-md">
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>{toastMessage}</span>
         </div>
@@ -108,7 +108,7 @@ export const AppLayout: React.FC = () => {
         maxWidth="lg"
       >
         <form onSubmit={handleCreateBooking} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="text-xs text-hotel-muted font-medium">First Name *</label>
               <input

@@ -155,9 +155,7 @@ export const DashboardPage: React.FC = () => {
     <div className="dashboard-glass space-y-6">
       {/* Page Header */}
       <PageHeader
-        kicker="Executive Hotel Control Center"
-        title="Operations Dashboard"
-        description="Real-time occupancy metrics, live room turnover states, and consolidated financial telemetry for HotelOS Grand Residence."
+        title="Dashboard"
         actions={
           <div className="flex items-center gap-2 rounded-lg border border-hotel-line bg-white/[0.02] p-1">
             <button

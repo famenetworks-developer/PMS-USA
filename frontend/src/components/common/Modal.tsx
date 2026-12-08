@@ -59,8 +59,8 @@ export const Modal: React.FC<ModalProps> = ({
         className={`relative flex max-h-[calc(100dvh-1rem)] w-full ${maxWidthStyles[maxWidth]} flex-col overflow-hidden rounded-2xl border border-hotel-line bg-hotel-panel shadow-[0_25px_70px_rgba(0,0,0,0.45)] transition-all sm:max-h-[calc(100dvh-3rem)]`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-hotel-line px-6 py-4">
-          <div>
+        <div className="flex min-w-0 items-center justify-between gap-2 border-b border-hotel-line px-4 py-4 sm:px-6">
+          <div className="min-w-0">
             {subtitle && <span className="kicker">{subtitle}</span>}
             <h3 id="hotel-modal-title" className="font-serif text-xl font-medium tracking-tight text-hotel-text">
               {title}

@@ -14,7 +14,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = window.localStorage.getItem('hotelos-theme');
-    return saved === 'light' ? 'light' : 'night';
+    return saved === 'night' ? 'night' : 'light';
   });
 
   useEffect(() => {

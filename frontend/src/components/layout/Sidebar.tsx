@@ -72,7 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
   const { user, logout } = useAuth();
 
   return (
-    <aside className={`glass-sidebar fixed bottom-2.5 left-2.5 top-2.5 z-40 flex w-[268px] flex-col overflow-hidden rounded-[28px] border border-white/30 text-white transition-transform duration-300 ease-out ${open ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)] lg:translate-x-0'}`}>
+    <aside className={`glass-sidebar fixed bottom-2.5 left-2.5 top-2.5 z-40 flex w-[min(268px,calc(100vw-1.25rem))] flex-col overflow-hidden rounded-[28px] border border-white/30 text-white transition-transform duration-300 ease-out ${open ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)] lg:translate-x-0'}`}>
       {/* Brand Header */}
       <div className="relative z-10 flex h-[74px] shrink-0 items-center gap-3 border-b border-white/[0.12] px-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-gradient-to-br from-[#d7a13a] to-[#b97818] shadow-[0_8px_22px_rgba(5,20,20,.25),inset_0_1px_0_rgba(255,255,255,.32)]">
@@ -118,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
                   className={({ isActive }) =>
                     clsx(
                       'group relative flex items-center rounded-xl border border-transparent text-xs font-medium transition-all duration-200',
-                      'h-9 gap-2.5 px-2.5',
+                      'min-h-11 gap-2.5 px-2.5 lg:min-h-9',
                       isActive
                         ? 'border-white/70 bg-[#f4f7f4]/95 text-[#123b35] font-semibold shadow-[0_9px_22px_rgba(0,0,0,.17),inset_0_1px_0_rgba(255,255,255,.9)]'
                         : 'text-white/72 hover:bg-white/[0.11] hover:text-white'
